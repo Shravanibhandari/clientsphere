@@ -1,0 +1,13 @@
+.env
+node_modules
+.next
+__pycache__
+.pytest_cache
+
+.env
+.venv/
+.idea/
+node_modules/
+__pycache__/
+.next/
+*.log

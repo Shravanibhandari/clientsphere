@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"es2017","lib":["dom","esnext"],"jsx":"preserve","module":"esnext","moduleResolution":"bundler","strict":true,"noEmit":true,"esModuleInterop":true,"skipLibCheck":true,"isolatedModules":true,"incremental":true,"allowJs":true,"resolveJsonModule":true,"plugins":[{"name":"next"}]},"include":["**/*.ts","**/*.tsx"],"exclude":["node_modules"]}

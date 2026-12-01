@@ -1,0 +1,37 @@
+// npm run test:capstone (API up). Proves: contact<->many companies, collaborators, team visibility, transitions, concurrent edits.
+const B = process.env.API || 'http://localhost:7101/api/v1', R = Date.now(), PW = 'password123';
+const j = (p, o = {}) => fetch(B + p, { ...o, headers: { 'content-type': 'application/json', ...o.headers }, body: o.body && JSON.stringify(o.body) }).then(async r => ({ s: r.status, b: await r.json() }));
+const reg = async (n, teamId) => (await j('/auth/register', { method: 'POST', body: { email: `${n}${R}@t.test`, password: PW, teamId } })).b;
+const login = async e => (await j('/auth/login', { method: 'POST', body: { email: e, password: PW } })).b.token;
+const call = (tk, m, p, body) => j(p, { method: m, headers: { authorization: 'Bearer ' + tk }, body });
+let fails = 0; const check = (n, got, want) => { const ok = got === want; if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', n, got); };
+const alice = await reg('alice', 1), bob = await reg('bob', 1), raj = await reg('raj', 2), mia = await reg('mia', 1);
+const adminEmail = process.env.ADMIN_EMAIL || 'admin@clientsphere.test';
+await j('/auth/register', { method: 'POST', body: { email: adminEmail, password: PW } });
+const adm = await login(adminEmail);
+await call(adm, 'PATCH', `/users/${mia.user.id}/role`, { role: 'manager' }); const miaT = await login(mia.user.email);
+const A = alice.token, Bo = bob.token, Rj = raj.token;
+const c1 = (await call(A, 'POST', '/companies', { name: 'Acme ' + R })).b, c2 = (await call(A, 'POST', '/companies', { name: 'Globex ' + R })).b;
+const con = (await call(A, 'POST', '/contacts', { name: 'Dana', email: `dana${R}@acme.com` })).b;
+check('duplicate contact -> 409', (await call(A, 'POST', '/contacts', { name: 'Dana 2', email: `DANA${R}@acme.com` })).s, 409);
+await call(A, 'POST', `/contacts/${con.id}/companies`, { companyId: c1.id }); await call(A, 'POST', `/contacts/${con.id}/companies`, { companyId: c2.id });
+await call(A, 'POST', `/contacts/${con.id}/companies`, { companyId: c2.id });   // repeat: must not duplicate
+check('contact in 2 companies (no dupes)', (await call(A, 'GET', `/contacts/${con.id}`)).b.companies.length, 2);
+check('link to missing company -> 404', (await call(A, 'POST', `/contacts/${con.id}/companies`, { companyId: 999999 })).s, 404);
+check('same-team rep cannot see contact', (await call(Bo, 'GET', `/contacts/${con.id}`)).s, 404);
+check('other-team rep cannot see contact', (await call(Rj, 'GET', `/contacts/${con.id}`)).s, 404);
+check('own-team manager sees contact', (await call(miaT, 'GET', `/contacts/${con.id}`)).s, 200);
+await call(A, 'DELETE', `/contacts/${con.id}/companies/${c1.id}`);
+check('unlink keeps contact + other link', (await call(A, 'GET', `/contacts/${con.id}`)).b.companies.length, 1);
+const opp = (await call(A, 'POST', '/opportunities', { title: 'Big deal', amount: 5000, companyId: c1.id })).b;
+check('non-collaborator cannot see opp', (await call(Rj, 'GET', `/opportunities/${opp.id}`)).s, 404);
+check('non-collaborator cannot add collaborator', (await call(Bo, 'POST', `/opportunities/${opp.id}/team`, { userId: bob.user.id })).s, 404);
+check('owner adds collaborator', (await call(A, 'POST', `/opportunities/${opp.id}/team`, { userId: bob.user.id })).s, 201);
+check('collaborator sees opp', (await call(Bo, 'GET', `/opportunities/${opp.id}`)).s, 200);
+check('collaborator logs activity', (await call(Bo, 'POST', `/opportunities/${opp.id}/activities`, { kind: 'call', note: 'Intro call' })).s, 201);
+check('other team still blocked', (await call(Rj, 'POST', `/opportunities/${opp.id}/activities`, { kind: 'note', note: 'hack' })).s, 404);
+check('manager sees team opp', (await call(miaT, 'GET', `/opportunities/${opp.id}`)).s, 200);
+check('lead -> won blocked', (await call(A, 'PATCH', `/opportunities/${opp.id}/stage`, { stage: 'won', version: 1 })).s, 409);
+const [x, y] = await Promise.all([call(A, 'PATCH', `/opportunities/${opp.id}/stage`, { stage: 'qualified', version: 1 }), call(Bo, 'PATCH', `/opportunities/${opp.id}/stage`, { stage: 'lost', version: 1 })]);
+check('concurrent edits: exactly one wins', [x.s, y.s].sort().join(), '200,409');
+console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

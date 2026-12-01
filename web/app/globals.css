@@ -1,0 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap');
+@tailwind base;@tailwind components;@tailwind utilities;
+body{@apply bg-fog text-ink font-sans}
+:focus-visible{outline:3px solid #E11D48;outline-offset:2px}
+.panel{background:white;border:1px solid #e2e8f0;border-radius:18px;padding:22px;box-shadow:0 4px 16px #0f172a08}.hero{background:linear-gradient(120deg,#102a43,#087f72);color:white;border-radius:20px;padding:30px}.hero h2{font-size:30px;font-weight:800;margin:8px 0}.hero p{opacity:.85}main>aside{flex-shrink:0}button{transition:filter .15s}button:hover{filter:brightness(.94)}

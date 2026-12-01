@@ -1,0 +1,2 @@
+{"name":"clientsphere-api","type":"module","scripts":{"start":"node src/index.js","test:capstone":"node test/capstone.js"},
+"dependencies":{"bcryptjs":"^2.4.3","cors":"^2.8.5","express":"^4.19.2","express-rate-limit":"^7.4.0","jsonwebtoken":"^9.0.2","pg":"^8.12.0"}}
